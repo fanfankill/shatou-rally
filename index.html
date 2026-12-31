@@ -542,9 +542,10 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const mine = []; // {st, t, img}
 const mineOf = id => mine.filter(m => m.st === id);
 const cache = new Map();
+let miss = 0, missAt = 0; const lost = () => { miss++; missAt = Date.now(); }; // 国外图床连着两次打不开，两分钟内不再等它
 function load(src, ms = 9000) {
-  if (cache.has(src)) return cache.get(src);
-  const p = new Promise((ok, no) => { const i = new Image(); if (/^http/.test(src)) i.crossOrigin = 'anonymous'; const t = setTimeout(() => no(new Error('慢')), ms); i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); no(new Error('失败')); }; i.src = src; });
+  if (cache.has(src)) return cache.get(src); const far = /^http/.test(src); if (far && miss > 1 && Date.now() - missAt < 120000) return Promise.reject(new Error('连不上'));
+  const p = new Promise((ok, no) => { const i = new Image(); if (far) i.crossOrigin = 'anonymous'; const bad = m => { clearTimeout(t); if (far) lost(); no(new Error(m)); }, t = setTimeout(() => bad('慢'), ms); i.onload = () => { clearTimeout(t); if (far) miss = 0; ok(i); }; i.onerror = () => bad('失败'); i.src = src; });
   cache.set(src, p); p.catch(() => cache.delete(src)); return p;
 }
 async function pictures(p) {
@@ -561,6 +562,8 @@ async function gallery(p) { // 照片页：选了几站就有几张，每站一�
 async function addPhotos(files, st) {
   let n = 0; for (const f of files) { const u = URL.createObjectURL(f); try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }), k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); mine.push({ st, t: f.lastModified || 0, img: c }); n++; } catch { } finally { URL.revokeObjectURL(u); } } return n;
 }
+
+for (const k of ['macau', 'hongkong']) preload(stations.find(s => s.id === k)); // 首页就先探一下图床通不通
 
 /* ---------- 页面 ---------- */
 const views = { home: $('#home'), pick: $('#pick'), page: $('#page') }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches, SOFT = 'cubic-bezier(.22,.85,.25,1)';
