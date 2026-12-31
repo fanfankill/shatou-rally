@@ -546,7 +546,7 @@ $('#file').addEventListener('change', async e => { const f = [...e.target.files]
 
 /* ---------- 首页、选站 ---------- */
 $('#nick').value = name;
-$('#homeForm').addEventListener('submit', e => { e.preventDefault(); startMusic(); name = $('#nick').value.trim().slice(0, 12); $('#nick').blur(); save(); show('pick'); marks(); stations.forEach(s => picked.has(s.id) && preload(s)); });
+$('#homeForm').addEventListener('submit', e => { e.preventDefault(); startMusic(); name = $('#nick').value.trim().slice(0, 12); $('#nick').blur(); save(); show('pick'); marks(); [fixed.cover, fixed.count].forEach(shots => preload({ shots })); stations.forEach(s => picked.has(s.id) && preload(s)); }); // 选站时就把报告开头的照片备好
 $('#grid').append(...stations.map(s => { const b = el('button', null, 'st'); b.type = 'button'; b.id = 'st-' + s.id; const ball = el('span', null, 'ball'); ball.append(el('small', s.date.match(/\d+/)[0] + ' 月'), el('b', s.city), el('span', s.name)); b.append(ball); b.onclick = () => { picked.has(s.id) ? picked.delete(s.id) : (picked.add(s.id), preload(s)); save(); marks(); b.classList.remove('hop', 'dip'); void b.offsetWidth; b.classList.add(picked.has(s.id) ? 'hop' : 'dip'); route(); }; return b; }));
 /* 路线：把选中的站按日期用虚线连起来，新的一段会从上一站画过来 */
 const NS = 'http://www.w3.org/2000/svg', svg = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; }, trail = svg('svg', { id: 'trail', 'aria-hidden': 'true' }), legs = new Map(); $('#grid').append(trail);
